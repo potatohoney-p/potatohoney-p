@@ -239,7 +239,7 @@ reward hid different write calls in 68 of 238 gpt-4.1 trial pairs
 - *Replay still grows faster than linearly.* The step-finish check used to scan
   every recorded tool call; it now reads a per-step count of running calls
   (`3fc5f52`). Measured before and after on one shared machine (n = 10 each),
-  median replay of 32,770 events fell from 737.9 ms to 387.8 ms, and the log-log
+  median replay of 32,770 events fell from 738 ms to 388 ms, and the log-log
   slope between the two largest sizes from 1.726 to 1.532
   ([experiments/perf-pending-index-2026-12](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/experiments/perf-pending-index-2026-12/README.md)).
   The committed timing gives 3.68 µs per event at 130 events and 12.80 µs at
