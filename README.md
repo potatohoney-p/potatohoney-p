@@ -8,7 +8,7 @@ forks of other people's projects, listed below with their upstreams.
 
 | Project | Question | Result against a simpler baseline | Data, n | Check it |
 | --- | --- | --- | --- | --- |
-| [weasley-agent-bench](https://github.com/potatohoney-p/weasley-agent-bench) (original) | Do contracts over saved runs reproduce a benchmark's own verdicts? | Every episode ended normally, so a "did it finish?" check agreed with tau2-bench's reward on only 57/100. Contracts built from tau2's gold actions agreed on 94/100; high agreement is expected by construction ([results](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#2-scorer-agreement-on-recorded-tau2-bench-airline-trajectories)). | 100 recorded tau2-bench airline episodes (real model runs, recorded by a third party) | `python3 -m bench --check` |
+| [weasley-agent-bench](https://github.com/potatohoney-p/weasley-agent-bench) (original) | Do contracts over saved runs reproduce a benchmark's own verdicts? | Every episode ended normally, so a "did it finish?" check agreed with tau2-bench's reward on only 57/100. Contracts built from tau2's gold actions agreed on 94/100, and on 284/300 held-out episodes scored after the contract builder was fixed; high agreement is expected by construction ([results](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#5-held-out-check-scorer-agreement-on-trials-1-3-tau2-bench-airline)). A one-trial-per-task regression gate flagged 2-10 regressions between two trials of the same agent ([results](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#6-repeated-trials-two-recorded-agents-over-4-trials-per-task-tau2-bench-airline)). | 400 recorded tau2-bench airline episodes: 2 models, 50 tasks, 4 trials (real model runs, recorded by a third party) | `python3 -m bench --check` |
 | [weasley-trace-replay](https://github.com/potatohoney-p/weasley-trace-replay) (original) | Can two recorded multi-agent runs be compared without false alarms and without accepting impossible histories? | A byte diff raised 36/48 false alarms on valid controls. An unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms, 156/156 invalid traces rejected ([results](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/bench/RESULTS.md#1-differential-detection-on-seeded-fault-injections)). | 612 seeded trace pairs (synthetic) | `python3 -m bench --check` |
 | [weasley-autoresearch](https://github.com/potatohoney-p/weasley-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch)) | Does an optimization loop refuse to keep changes backed by broken evidence? | An unguarded keep-if-lower loop kept all 3 changes backed by broken evidence. The guarded loop refused all 3 ([results](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/bench/RESULTS.md#what-this-shows-and-what-it-does-not)). | 9 scripted candidates (no model) | `npm install && npm run bench` |
 
@@ -36,12 +36,20 @@ that regressed between two runs. Python 3.11+, standard library only.
   Sierra Research in June 2025, re-scored here, not re-run.
   [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#2-scorer-agreement-on-recorded-tau2-bench-airline-trajectories)
 - Fidelity check, not accuracy: contracts built from tau2's own gold write actions agreed in
-  94.0% [87.5, 97.2]. High agreement is expected by construction, so this measures how closely
-  the contracts reproduce tau2's check. Each of the 6 disagreements is listed with its cause.
+  94.0% [87.5, 97.2] on these episodes (trial 0) and in 94.7% [91.5, 96.7] on the 300 episodes
+  of trials 1-3, which were scored only after the contract builder was fixed. High agreement is
+  expected by construction, so this measures how closely the contracts reproduce tau2's check.
+  Agreement did not drop on the held-out trials (same tasks, new trajectories), so there is no
+  sign that the rules were fitted to trial 0.
+  Each of the 6 and 16 disagreements is listed with its cause.
+  [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#5-held-out-check-scorer-agreement-on-trials-1-3-tau2-bench-airline)
 - Totals hide per-task change: the two recorded agents passed 29 (gpt-4.1) and 28 (o4-mini) of
   the 50 tasks, but task by task o4-mini improved on 6 and regressed on 7. The per-task gate
   reports both (exact McNemar p = 1.000, so no evidence of a difference between the agents).
-  [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#3-paired-comparison-of-two-recorded-agents-tau2-bench-airline-trial-0)
+  One trial per task cannot confirm such changes: between two recorded trials of the same agent
+  the gate flagged 2-10 regressions (in 24 of 24 trial pairs). Over all 4 trials both agents
+  passed 114 of 200, and an exact per-task sign-flip test finds no difference (p = 1.000).
+  [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#6-repeated-trials-two-recorded-agents-over-4-trials-per-task-tau2-bench-airline)
 - Measured limit of its own statistics: the nominal 95% paired-bootstrap intervals of
   `compare-repeated` covered the true difference in only 79.1-84.0% of simulated datasets with
   4 trial pairs. Its documentation says to plan for at least 32 pairs.

@@ -16,7 +16,7 @@ regenerates or re-checks it.
 
 | Project | Part of the question | Evidence | Key result against a simpler baseline | Main limit |
 | --- | --- | --- | --- | --- |
-| [weasley-agent-bench](#1-weasley-agent-bench) (original) | Do explicit contracts over saved runs reproduce a benchmark's own verdicts? Do paired per-task comparisons catch regressions that totals hide? | Recorded third-party tau2-bench trajectories; synthetic fault injection | All 100 episodes ended normally, so a "did it finish?" check agreed with the reward tau2-bench recorded in only 57.0% [47.2, 66.3]. The contracts agreed in 94.0% [87.5, 97.2], which is a fidelity check, not independent accuracy | Contracts are derived from the same gold actions as tau2's check; no held-out split; no model was run |
+| [weasley-agent-bench](#1-weasley-agent-bench) (original) | Do explicit contracts over saved runs reproduce a benchmark's own verdicts? Do paired per-task comparisons catch regressions that totals hide? | Recorded third-party tau2-bench trajectories; synthetic fault injection | All 100 episodes ended normally, so a "did it finish?" check agreed with the reward tau2-bench recorded in only 57.0% [47.2, 66.3]. The contracts agreed in 94.0% [87.5, 97.2], and in 94.7% [91.5, 96.7] on 300 held-out episodes; that is a fidelity check, not independent accuracy. Between two trials of the same agent, the single-trial gate flagged 2-10 regressions | Contracts are derived from the same gold actions as tau2's check; the held-out split holds out trajectories of the same 50 tasks, not new tasks; no model was run |
 | [weasley-trace-replay](#2-weasley-trace-replay) (original) | Can traces be compared so that scheduling noise, invalid histories and real drift give three different answers? | Synthetic seeded traces | A byte diff raised 36/48 false alarms on valid controls, and an unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms and 156/156 invalid traces rejected, with 360/360 faults detected (expected by construction) | No trace from a real agent runtime yet; replay cost grows faster than linearly |
 | [weasley-autoresearch](#3-weasley-autoresearch-a-fork-of-pi-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch), MIT) | Does a loop that keeps a change only on fresh, valid evidence refuse changes backed by broken evidence? | Scripted proposals on one machine (a check of the loop mechanism, not an optimization result) | An unguarded keep-if-lower loop kept all 3 candidates backed by broken evidence; the guarded loop refused all 3 | A benchmark-overfitting candidate was kept; upstream itself was not run as a baseline |
 
@@ -29,7 +29,9 @@ regenerates or re-checks it.
   guessing. The cost is that a strict rule can fail a run that reached the right
   end state. The tau2 disagreements below include such cases.
 - They compare runs task by task or observation by observation, not by totals.
-  The cost is that a single-run gate says nothing about run-to-run variance.
+  The cost is that a single-run gate says nothing about run-to-run variance: on
+  the tau2 recordings, rerunning the same agent flagged about as many regressions as
+  changing the agent, so the gate's flags need repeated trials to confirm.
 - In the fork, a keep decision is bound to the bytes that were measured, and a
   failed or partial benchmark series yields no number. The cost is that one
   flaky trial costs the whole series.
@@ -107,7 +109,10 @@ Python and OS. Method: [docs/benchmarks.md](https://github.com/potatohoney-p/wea
 | What | Evidence | n | Baseline | Candidate |
 | --- | --- | --- | --- | --- |
 | Agreement with the reward tau2-bench recorded | Recorded third-party (gpt-4.1-2025-04-14 and o4-mini-2025-04-16, trial 0 of 50 airline tasks) | 100 episodes | completion only: 57.0% [47.2, 66.3]; write names: 82.0% [73.3, 88.3] | write contract: 94.0% [87.5, 97.2] |
-| Paired comparison of the two recorded agents | Same recordings | 50 tasks | gpt-4.1: 58.0% [44.2, 70.6] | o4-mini: 56.0% [42.3, 68.8]; 6 improvements, 7 regressions, exact McNemar p = 1.000 |
+| Same agreement on held-out trials 1-3, scored after the contract builder was fixed | Same recordings, trials 1-3 | 300 episodes | completion only: 57.7% [52.0, 63.1]; write names: 87.0% [82.7, 90.3] | write contract: 94.7% [91.5, 96.7] |
+| Paired comparison of the two recorded agents, trial 0 | Same recordings | 50 tasks | gpt-4.1: 58.0% [44.2, 70.6] | o4-mini: 56.0% [42.3, 68.8]; 6 improvements, 7 regressions, exact McNemar p = 1.000 |
+| Paired comparison over all 4 trials | Same recordings, trials 0-3 | 50 tasks x 4 trials | gpt-4.1: 57.0% [50.1, 63.7] | o4-mini: 57.0% [50.1, 63.7]; more passes on 13 tasks, fewer on 15, tied on 22; exact per-task sign-flip p = 1.000 |
+| Regressions flagged by the single-trial gate | Same recordings | 4 trials per agent; 24 same-agent trial pairs | between the two agents: 6-9 per trial | between two trials of the same agent: 2-10 per pair, at least 1 in all 24 |
 | Seeded faults that fail scoring | Synthetic, seed 0 | 2,000 mutants | final-state checks only: 26.2% [24.3, 28.1] | full contract: 59.4% [57.2, 61.5] |
 
 Brackets are 95% Wilson intervals. On the fault matrix, the paired detections
@@ -121,13 +126,26 @@ actions instead of completion.
 - *Agreement is expected by construction.* Contracts are built from tau2's gold
   write actions, and tau2's database check replays those same actions. The 94.0%
   agreement shows how closely a declarative contract reproduces tau2's check. It is not
-  an independent accuracy estimate, and there is no held-out split. All 6
+  an independent accuracy estimate. All 6
   disagreements are listed with a mechanical reason: 3 extra writes that an
   ordered-subsequence contract allows, 1 forbidden write that failed without
   changing the database, 1 right set of writes in another order, and 1 argument
   that did not affect the database.
+- *Held out: trajectories, not tasks.* The contract builder was written with only
+  trial 0 in the repository. Trials 1-3 were added later and scored with the
+  builder unchanged (its suite digests are pinned and checked): 284/300 = 94.7%
+  [91.5, 96.7]. Agreement did not drop, so there is no sign that the rules were
+  fitted to the trial-0 episodes. The 50 tasks and gold actions are the same,
+  so it says nothing about new tasks
+  ([bench/RESULTS.md, section 5](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#5-held-out-check-scorer-agreement-on-trials-1-3-tau2-bench-airline)).
 - *The paired result is a demonstration, not a ranking.* With one trial per task,
-  pass counts of 29 and 28 cannot be separated (p = 1.000).
+  pass counts of 29 and 28 cannot be separated (p = 1.000). Over all 4 trials they
+  still cannot (114 and 114 of 200, exact per-task sign-flip p = 1.000), and the
+  single-trial gate flags 2-10 regressions between two trials of the same agent,
+  so its 7 trial-0 regressions are not evidence of a change on their own. Re-checked
+  on trials 1-3 only, the candidate passed fewer of those 7 tasks than the baseline
+  in 3, as many in 2 and more in 2
+  ([bench/RESULTS.md, section 6](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#6-repeated-trials-two-recorded-agents-over-4-trials-per-task-tau2-bench-airline)).
 - *The project's own intervals under-cover at small n.* Nominal 95% paired-bootstrap
   intervals contained the true difference in only 79.1-84.0% of simulated datasets
   with 4 trial pairs. With 32 pairs the range was 93.8-94.6%. The documentation
@@ -352,9 +370,9 @@ December 2026 carries that trailer, including the commits that wrote this page
 and the profile README. In the three projects above, that work includes:
 
 - the `bench/` harnesses, their result files and the README rewrites;
-- the seeded fault matrix, the bootstrap-coverage experiment and the joint
-  scenario in weasley-agent-bench, and the replay-cost re-measurement in
-  weasley-trace-replay;
+- the seeded fault matrix, the bootstrap-coverage experiment, the held-out and
+  repeated-trial tau2 benchmarks and the joint scenario in weasley-agent-bench,
+  and the replay-cost re-measurement in weasley-trace-replay;
 - every fix listed under "Found and fixed in December 2026", and the CI changes.
 
 Apart from those fixes and a byte-order-mark cleanup in the fork, the library
