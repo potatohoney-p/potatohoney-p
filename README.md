@@ -1,17 +1,22 @@
 # Gwanyu Park
 
 As personal open-source projects, I build offline evaluation tools for AI agent
-harnesses. They score, replay and compare recorded agent runs without calling a
-model. Each one ships its benchmark with a baseline, the sample size, the known
-limits and a one-command check.
-
-The question behind most of my original work is **feedback**: from recorded
-evidence alone, did a change make an agent better or worse? My work on
+harnesses. The question behind them is **feedback**: from recorded runs alone,
+without calling a model, did a change make an agent better or worse? My work on
 **control** (delegating to subagents) and **continuity** (agent memory) is in
-forks of other people's projects. They are listed below with their upstreams.
+forks of other people's projects, listed below with their upstreams.
 
-Question, approach, baseline, results and limits for each project:
-[research portfolio](https://github.com/potatohoney-p/potatohoney-p/blob/main/docs/research-portfolio.md).
+| Project | Question | Result against a simpler baseline | Data, n | Check it |
+| --- | --- | --- | --- | --- |
+| [weasley-agent-bench](https://github.com/potatohoney-p/weasley-agent-bench) (original) | Do contracts over saved runs reproduce a benchmark's own verdicts? | Every episode ended normally, so a "did it finish?" check agreed with tau2-bench's reward on only 57/100. Contracts built from tau2's gold actions agreed on 94/100; high agreement is expected by construction ([results](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#2-scorer-agreement-on-recorded-tau2-bench-airline-trajectories)). | 100 recorded tau2-bench airline episodes (real model runs, recorded by a third party) | `python3 -m bench --check` |
+| [weasley-trace-replay](https://github.com/potatohoney-p/weasley-trace-replay) (original) | Can two recorded multi-agent runs be compared without false alarms and without accepting impossible histories? | A byte diff raised 36/48 false alarms on valid controls. An unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms, 156/156 invalid traces rejected ([results](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/bench/RESULTS.md#1-differential-detection-on-seeded-fault-injections)). | 612 seeded trace pairs (synthetic) | `python3 -m bench --check` |
+| [weasley-autoresearch](https://github.com/potatohoney-p/weasley-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch)) | Does an optimization loop refuse to keep changes backed by broken evidence? | An unguarded keep-if-lower loop kept all 3 changes backed by broken evidence. The guarded loop refused all 3 ([results](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/bench/RESULTS.md#what-this-shows-and-what-it-does-not)). | 9 scripted candidates (no model) | `npm install && npm run bench` |
+
+Run each command in a clone of its repository. The Python tools need `python3`
+3.11 or newer; autoresearch needs Node.js 22.19 or newer on macOS or Linux. No
+API keys are needed. Question, approach, baselines, results and limits for each
+project are in the [research portfolio](https://github.com/potatohoney-p/potatohoney-p/blob/main/docs/research-portfolio.md).
+
 Every December 2026 commit on the `main` branch of my repositories linked here
 was made with an AI coding agent working from my written instructions and
 carries a `Co-Authored-By` trailer. That work includes the benchmark
@@ -24,12 +29,23 @@ harnesses, several experiments and fixes, and this README
 It scores saved agent runs against versioned task contracts and flags tasks
 that regressed between two runs. Python 3.11+, standard library only.
 
-- Result: **94.0% [87.5, 97.2]** agreement with the reward tau2-bench recorded, on 100 recorded
-  airline episodes (brackets are 95% Wilson intervals). These are real model runs recorded by
-  Sierra Research in June 2025, re-scored here, not re-run. A "did the run finish?" check agreed
-  in 57.0% [47.2, 66.3]. The contracts come from tau2's own gold actions, so this measures how
-  closely they reproduce tau2's check, not independent accuracy.
+- Finding: all 100 recorded tau2-bench airline episodes ended normally, but tau2-bench recorded a
+  pass for only 57. A "did the run finish?" check therefore agreed with tau2's reward in only
+  57.0% [47.2, 66.3], and checking the gold write tools by name, in order, agreed in 82.0% [73.3, 88.3]
+  (brackets are 95% Wilson intervals). These are real model runs (gpt-4.1 and o4-mini) recorded by
+  Sierra Research in June 2025, re-scored here, not re-run.
   [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#2-scorer-agreement-on-recorded-tau2-bench-airline-trajectories)
+- Fidelity check, not accuracy: contracts built from tau2's own gold write actions agreed in
+  94.0% [87.5, 97.2]. High agreement is expected by construction, so this measures how closely
+  the contracts reproduce tau2's check. Each of the 6 disagreements is listed with its cause.
+- Totals hide per-task change: the two recorded agents passed 29 (gpt-4.1) and 28 (o4-mini) of
+  the 50 tasks, but task by task o4-mini improved on 6 and regressed on 7. The per-task gate
+  reports both (exact McNemar p = 1.000, so no evidence of a difference between the agents).
+  [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#3-paired-comparison-of-two-recorded-agents-tau2-bench-airline-trial-0)
+- Measured limit of its own statistics: the nominal 95% paired-bootstrap intervals of
+  `compare-repeated` covered the true difference in only 79.1-84.0% of simulated datasets with
+  4 trial pairs. Its documentation says to plan for at least 32 pairs.
+  [docs/repeated-runs.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/docs/repeated-runs.md#measured-coverage-at-small-n)
 - Reproduce (`python3` must be 3.11 or newer): `git clone https://github.com/potatohoney-p/weasley-agent-bench && cd weasley-agent-bench && python3 -m bench --check`
   recomputes every number in RESULTS.md in about a second.
 
@@ -38,11 +54,16 @@ It validates recorded multi-agent traces against a lifecycle contract and
 rebuilds what completed, failed or was left unfinished. It then reports exactly
 which recorded outcomes differ between two runs. Python 3.11+, standard library only.
 
-- Result: **0/48** false alarms on valid controls (copies, cross-actor reorderings, renamed runs),
-  on 612 seeded synthetic trace pairs (`diff --allow-partial`), where a byte diff of the same files
-  raised 36/48. It also rejected 156/156 invalid traces (byte diff: 0/156). It detected 360/360
-  injected faults, which is expected by construction: every fault changes a value the replay records.
+- Finding: on 612 seeded synthetic trace pairs, a byte diff of the trace files raised 36/48 false
+  alarms on valid controls (copies, cross-actor reorderings, renamed runs) and could not tell an
+  invalid trace from a real change. An unordered comparison of the events called 48/156 invalid
+  traces equivalent. trace-replay (`diff --allow-partial`) raised 0/48 false alarms and rejected
+  156/156 invalid traces.
   [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/bench/RESULTS.md#1-differential-detection-on-seeded-fault-injections)
+- It detected 360/360 injected faults, which is expected by construction: every fault changes a
+  value the replay records. The remaining 48 of the 612 pairs are valid changes that the default
+  diff ignores by design (actor-local result order, tokens moved between steps); `--actor-traces`
+  flags all 48.
 - Reproduce (`python3` must be 3.11 or newer): `git clone https://github.com/potatohoney-p/weasley-trace-replay && cd weasley-trace-replay && python3 -m bench --check`
   recomputes the deterministic results in a few seconds.
 
@@ -53,7 +74,7 @@ evidence checks on every keep decision, Git outcome verification, and
 failed series. TypeScript, Node.js 22.19+. At most 43.0% of non-lockfile lines
 are new or changed ([differences from upstream](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)).
 
-- Result: the extension refused all **3** keep attempts backed by broken evidence (failed checks,
+- Result: the extension refused all 3 keep attempts backed by broken evidence (failed checks,
   a timed-out trial, a duplicate metric). An unguarded keep-if-lower loop kept all 3. This is a
   scripted check of the loop mechanism with 9 candidates. No model was involved, so it is not an
   optimization result. A benchmark-overfitting candidate was not caught.
@@ -90,8 +111,8 @@ directly comparable. Each linked page explains its method and its error.
   every append used to copy the accumulated history. After the fix, median replay
   of a 2,050-event synthetic history fell from 898 ms to 10.0 ms (n = 10 on one shared host).
 - [Bootstrap intervals at small n](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/docs/repeated-runs.md#measured-coverage-at-small-n):
-  agent-bench's own nominal 95% paired-bootstrap intervals covered the true difference
-  in only 79.1-84.0% of simulated datasets with 4 trial pairs.
+  how agent-bench measured the coverage of its own intervals on simulated data, and
+  how many trial pairs it takes before a nominal 95% interval behaves roughly like one.
 
 ## Background
 
