@@ -16,7 +16,8 @@ and the user's private-contribution settings affect the calendar.
 
 The head is #D21F3C; all three body segments are #E06666. Light mode uses
 increasingly deep blues; dark mode uses increasingly luminous blues. Empty
-cells stay subdued. README's picture element selects the appropriate SVG.
+cells stay subdued. The profile README does not display these SVGs at
+present; the workflow still publishes them on `output`.
 
 ## Why s0 is the head
 
