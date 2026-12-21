@@ -72,6 +72,11 @@ which recorded outcomes differ between two runs. Python 3.11+, standard library 
   value the replay records. The remaining 48 of the 612 pairs are valid changes that the default
   diff ignores by design (actor-local result order, tokens moved between steps); `--actor-traces`
   flags all 48.
+- Recorded third-party data: 400 tau2-bench airline episodes of two models, each reduced to its
+  ordered tool calls. Replay and verified resume matched a literal oracle at all 6,728 event
+  boundaries. Full traces differed in 241 of 300 pairs of two gpt-4.1 trials of the same task;
+  the final run status differed in none.
+  [experiments/tau2-airline.md](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/experiments/tau2-airline.md)
 - Reproduce (`python3` must be 3.11 or newer): `git clone https://github.com/potatohoney-p/weasley-trace-replay && cd weasley-trace-replay && python3 -m bench --check`
   recomputes the deterministic results in a few seconds.
 

@@ -17,7 +17,7 @@ regenerates or re-checks it.
 | Project | Part of the question | Evidence | Key result against a simpler baseline | Main limit |
 | --- | --- | --- | --- | --- |
 | [weasley-agent-bench](#1-weasley-agent-bench) (original) | Do explicit contracts over saved runs reproduce a benchmark's own verdicts? Do paired per-task comparisons catch regressions that totals hide? | Recorded third-party tau2-bench trajectories; synthetic fault injection | All 100 episodes ended normally, so a "did it finish?" check agreed with the reward tau2-bench recorded in only 57.0% [47.2, 66.3]. The contracts agreed in 94.0% [87.5, 97.2], and in 94.7% [91.5, 96.7] on 300 held-out episodes; that is a fidelity check, not independent accuracy. Between two trials of the same agent, the single-trial gate flagged 2-10 regressions | Contracts are derived from the same gold actions as tau2's check; the held-out split holds out trajectories of the same 50 tasks, not new tasks; no model was run |
-| [weasley-trace-replay](#2-weasley-trace-replay) (original) | Can traces be compared so that scheduling noise, invalid histories and real drift give three different answers? | Synthetic seeded traces | A byte diff raised 36/48 false alarms on valid controls, and an unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms and 156/156 invalid traces rejected, with 360/360 faults detected (expected by construction) | No trace from a real agent runtime yet; replay cost grows faster than linearly |
+| [weasley-trace-replay](#2-weasley-trace-replay) (original) | Can traces be compared so that scheduling noise, invalid histories and real drift give three different answers? | Synthetic seeded traces; recorded third-party tau2-bench tool calls | A byte diff raised 36/48 false alarms on valid controls, and an unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms and 156/156 invalid traces rejected, with 360/360 faults detected (expected by construction) | No trace captured from a live agent runtime by this project; the recorded tau2-bench runs are single-agent with sequential calls; replay cost still grows faster than linearly |
 | [weasley-autoresearch](#3-weasley-autoresearch-a-fork-of-pi-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch), MIT) | Does a loop that keeps a change only on fresh, valid evidence refuse changes backed by broken evidence? | Scripted proposals on one machine (a check of the loop mechanism, not an optimization result) | An unguarded keep-if-lower loop kept all 3 candidates backed by broken evidence. Upstream pi-autoresearch, run under the same conditions, refused 1 of the 3; the fork refused all 3 | A benchmark-overfitting candidate was kept; the scripted agent is credulous on purpose, so the comparison shows which keeps each extension lets through, not what a model would do |
 
 **Design choices and their costs.**
@@ -217,6 +217,18 @@ Every input gave one report hash over repeated in-process runs. The CLI gave
 the same output in fresh processes under `PYTHONHASHSEED` 0, 1, 4242 and
 `random`.
 
+**Recorded runs** (recorded third-party data: tau2-bench airline, recorded by
+Sierra Research in June 2025; recomputed by
+`python3 -m demos.tau2_airline --check`). 400 episodes of two models (4 trials of 50 tasks), each reduced to
+its ordered tool calls. Replay and verified resume matched a literal oracle at
+all 6,728 event boundaries. Full traces differed in 241 of 300 pairs of two
+gpt-4.1 trials of the same task, and in 190 of the 200 same-trial pairs of the
+two models; the final run status differed in none. In all 435 pairs with
+equivalent write calls the recorded database match was equal, and in all 190
+pairs whose recorded database match differed the write calls differed. Equal
+reward hid different write calls in 68 of 238 gpt-4.1 trial pairs
+([experiments/tau2-airline.md](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/experiments/tau2-airline.md)).
+
 **Failures and limits.**
 
 - *Full detection is expected by construction.* Every injected fault changes a
@@ -224,11 +236,16 @@ the same output in fresh processes under `PYTHONHASHSEED` 0, 1, 4242 and
   that valid reorderings stay silent, and what simpler checks miss. By design,
   the default comparison does not see 48 other valid changes (actor-local
   result order, tokens moved between steps). `--actor-traces` flags all 48.
-- *Replay grows faster than linearly.* On one shared machine, replay took 3.69
-  µs per event at 130 events and 23.56 µs per event at 32,770. The log-log
-  slope between the two largest sizes was 1.741. A profile puts 62.5% of
-  profiled replay time in the step-finish check, which scans every recorded
-  tool call
+- *Replay still grows faster than linearly.* The step-finish check used to scan
+  every recorded tool call; it now reads a per-step count of running calls
+  (`3fc5f52`). Measured before and after on one shared machine (n = 10 each),
+  median replay of 32,770 events fell from 737.9 ms to 387.8 ms, and the log-log
+  slope between the two largest sizes from 1.726 to 1.532
+  ([experiments/perf-pending-index-2026-12](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/experiments/perf-pending-index-2026-12/README.md)).
+  The committed timing gives 3.68 µs per event at 130 events and 12.80 µs at
+  32,770, with a slope of 1.562; the largest profiled share is now the
+  copy-on-write staging that keeps a rejected event from changing state (27.8%
+  in `dict.copy`)
   ([timing section](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/bench/RESULTS.md#3-replay-timing-machine-specific)).
 - *An earlier bottleneck, measured before and after its fix.* Before commit
   `62b02b2`, every append copied the accumulated history. Staging only the
@@ -241,8 +258,11 @@ the same output in fresh processes under `PYTHONHASHSEED` 0, 1, 4242 and
   PowerShell re-encoding. The incremental-export demo hashed CRLF checkouts
   differently
   ([CHANGELOG.md](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/CHANGELOG.md)).
-- *Scope.* All evaluation traces are synthetic, except one historical tau2-bench
-  episode. No trace from a live agent runtime has been captured. Prompt text,
+- *Scope.* The benchmark traces are synthetic. The real-model evidence is
+  recorded third-party tau2-bench data: 400 airline episodes reduced to tool
+  calls (single agent, sequential calls, no tool outputs, calls aligned by
+  position) and one historical episode. No trace from a live agent runtime has
+  been captured by this project. Prompt text,
   tool arguments and raw outputs are not part of a trace, so changes confined to
   them are invisible. Snapshots are not authenticated.
 
@@ -251,7 +271,8 @@ the same output in fresh processes under `PYTHONHASHSEED` 0, 1, 4242 and
 ```bash
 git clone https://github.com/potatohoney-p/weasley-trace-replay.git
 cd weasley-trace-replay
-python3 -m bench --check    # recompute sections 1 and 2 and compare; writes nothing
+python3 -m bench --check    # recompute sections 1 and 2, re-render RESULTS.md, compare; writes nothing
+python3 -m demos.tau2_airline --check    # the 400 recorded tau2-bench episodes; writes nothing
 python3 -m bench            # also re-times section 3 on your machine and rewrites bench/RESULTS.md
 python3 -m weasley_trace_replay diff examples/completed.jsonl examples/drift.jsonl    # exit 1, one changed digest
 ```
@@ -381,10 +402,12 @@ and the profile README. In the three projects above, that work includes:
 - the `bench/` harnesses, their result files and the README rewrites;
 - the seeded fault matrix, the bootstrap-coverage experiment, the held-out and
   repeated-trial tau2 benchmarks and the joint scenario in weasley-agent-bench,
-  and the replay-cost re-measurement in weasley-trace-replay;
+  and the replay-cost re-measurements, the step-finish change and the recorded
+  tau2-bench airline experiment in weasley-trace-replay;
 - every fix listed under "Found and fixed in December 2026", and the CI changes.
 
-Apart from those fixes and a byte-order-mark cleanup in the fork, the library
-code that the benchmarks measure was last changed in October 2026. Its history
-is in each repository. Each result file records the commit, environment and
+Apart from those fixes, a byte-order-mark cleanup in the fork, and the
+step-finish change and recorded-call tau2 adapter in weasley-trace-replay, the
+library code that the benchmarks measure was last changed in October 2026. Its
+history is in each repository. Each result file records the commit, environment and
 command that produced it.
