@@ -2,6 +2,9 @@
 
 Gwanyu Park ([potatohoney-p](https://github.com/potatohoney-p)), December 2026.
 These are personal open-source projects. Nothing here has been peer reviewed.
+The December 2026 work described here, including this page, was done with an AI
+coding agent working from my written instructions
+([how this evidence was produced](#how-this-evidence-was-produced)).
 
 ## Executive summary
 
@@ -30,9 +33,12 @@ regenerates or re-checks it.
 - In the fork, a keep decision is bound to the bytes that were measured, and a
   failed or partial benchmark series yields no number. The cost is that one
   flaky trial costs the whole series.
-- One command per repository regenerates the reported numbers. CI recomputes
-  the deterministic ones in the two original projects. In the fork, a unit test
-  checks that `bench/RESULTS.md` matches the recorded JSON.
+- One command per repository regenerates every number in its
+  `bench/RESULTS.md`. The bootstrap-coverage simulation and the replay-cost
+  comparison have their own commands, given in the Reproduce sections below. CI
+  recomputes the deterministic `bench/RESULTS.md` numbers in the two original
+  projects. In the fork, a unit test checks that `bench/RESULTS.md` matches the
+  recorded JSON.
 
 **What is not claimed.**
 
@@ -42,14 +48,14 @@ regenerates or re-checks it.
 - Synthetic, recorded third-party and machine-specific evidence are labelled
   wherever they appear. Timing numbers come from one shared macOS machine.
 
-**Check it in about ten minutes** (Python 3.11+ and Node.js 22.19+; no API
-keys, no network after cloning and installing):
+**Check it in about ten minutes** (`python3` must be 3.11 or newer, and Node.js
+22.19 or newer; no API keys, no network after cloning and installing):
 
 ```bash
 git clone https://github.com/potatohoney-p/weasley-agent-bench.git
-(cd weasley-agent-bench && python -m bench --check)    # about a second
+(cd weasley-agent-bench && python3 -m bench --check)    # about a second
 git clone https://github.com/potatohoney-p/weasley-trace-replay.git
-(cd weasley-trace-replay && python -m bench --check)   # a few seconds
+(cd weasley-trace-replay && python3 -m bench --check)   # a few seconds
 git clone https://github.com/potatohoney-p/weasley-autoresearch.git
 (cd weasley-autoresearch && npm install && npm run bench)   # macOS or Linux; 204.9 s in the recorded run
 ```
@@ -81,12 +87,12 @@ outcomes, status, usage) against versioned task contracts. Keep every task in
 the denominator, so a missing task counts as a failure. Compare two runs task by
 task and fail the gate when any task regresses, even if the total improves.
 
-**Implementation.** Python 3.11+, standard library only. The commands are
+**Implementation.** Python 3.11+, standard library only. The main commands are
 `evaluate`, `compare` (the per-task regression gate, exit 1),
 `compare-repeated` (a paired whole-trial bootstrap), `lint-suite` and
 `export-subagents`. Input validation is strict: unknown fields, duplicate keys,
 NaN and deep nesting are rejected with exit 2. Reports carry the suite's
-SHA-256. `python -m bench` regenerates every result with its commit, dirty flag,
+SHA-256. `python3 -m bench` regenerates every result with its commit, dirty flag,
 Python and OS. Method: [docs/benchmarks.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/docs/benchmarks.md).
 
 **Baselines.**
@@ -128,9 +134,10 @@ actions instead of completion.
   tells readers to plan for at least 32 trial pairs
   ([docs/repeated-runs.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/docs/repeated-runs.md#measured-coverage-at-small-n),
   [evidence JSON](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/docs/evidence/bootstrap-coverage.json)).
-- *Found and fixed.* JSON values nested about 513 to 990 levels deep used to be
-  scored, and deeper values raised a raw `RecursionError`. Values nested deeper
-  than 512 levels are now rejected with a contract error and exit 2
+- *Found and fixed in December 2026.* JSON values nested about 513 to 990
+  levels deep used to be scored, and deeper values raised a raw
+  `RecursionError`. Values nested deeper than 512 levels are now rejected with
+  a contract error and exit 2
   ([docs/contracts.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/docs/contracts.md#nesting-limit)).
   Recorded measurement files no longer contain local file paths
   ([CHANGELOG.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/CHANGELOG.md)).
@@ -143,10 +150,10 @@ actions instead of completion.
 ```bash
 git clone https://github.com/potatohoney-p/weasley-agent-bench.git
 cd weasley-agent-bench
-python -m bench --check    # recompute every number in bench/RESULTS.md and compare; writes nothing
-python -m bench            # regenerate bench/RESULTS.md and bench/results/*.json
-python -m experiments.fault_matrix --seed 0 --mutants 2000 --include-mutants    # list every mutant
-python -m experiments.bootstrap_coverage --seed 0 --replications 2000 --resamples 1000 --trial-pairs 4 8 16 32 64    # about 90 s
+python3 -m bench --check    # recompute every number in bench/RESULTS.md and compare; writes nothing
+python3 -m bench            # regenerate bench/RESULTS.md and bench/results/*.json
+python3 -m experiments.fault_matrix --seed 0 --mutants 2000 --include-mutants    # list every mutant
+python3 -m experiments.bootstrap_coverage --seed 0 --replications 2000 --resamples 1000 --trial-pairs 4 8 16 32 64    # the simulation behind docs/evidence/bootstrap-coverage.json
 ```
 
 ---
@@ -178,7 +185,7 @@ are verified on resume by replaying the whole prefix. An opt-in
 unordered multiset, and a check of the final run status only. All see the same
 612 labelled pairs, generated from 12 seeded base runs with seed 20261221.
 
-**Results** (synthetic; deterministic, recomputed by `python -m bench --check`).
+**Results** (synthetic; deterministic, recomputed by `python3 -m bench --check`).
 
 | Method | False alarms on 48 valid controls | 360 faults detected | 156 invalid traces rejected | Invalid traces called equivalent |
 | --- | --- | --- | --- | --- |
@@ -225,10 +232,14 @@ the same output in fresh processes under `PYTHONHASHSEED` 0, 1, 4242 and
 ```bash
 git clone https://github.com/potatohoney-p/weasley-trace-replay.git
 cd weasley-trace-replay
-python -m bench --check    # recompute sections 1 and 2 and compare; writes nothing
-python -m bench            # also re-times section 3 on your machine and rewrites bench/RESULTS.md
-python -m weasley_trace_replay diff examples/completed.jsonl examples/drift.jsonl    # exit 1, one changed digest
+python3 -m bench --check    # recompute sections 1 and 2 and compare; writes nothing
+python3 -m bench            # also re-times section 3 on your machine and rewrites bench/RESULTS.md
+python3 -m weasley_trace_replay diff examples/completed.jsonl examples/drift.jsonl    # exit 1, one changed digest
 ```
+
+The replay-cost comparison before and after `62b02b2` runs on `git worktree`
+checkouts of older commits. Its protocol and commands are in
+[experiments/perf-refresh-2026-12/README.md](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/experiments/perf-refresh-2026-12/README.md#protocol-commands-and-environment).
 
 ---
 
@@ -302,9 +313,9 @@ sampled noise rate, not a deterministic result.
 - *The comparison is with an unguarded baseline only.* Neither upstream
   pi-autoresearch nor a naive loop with correctness checks was run, so the bench
   does not isolate what this fork adds over upstream.
-- *Found and fixed.* On Windows, compaction treated a source path with a
-  non-directory ancestor as an absent file, because Windows reports ENOENT where
-  POSIX reports ENOTDIR. It now fails closed
+- *Found and fixed in December 2026.* On Windows, compaction treated a source
+  path with a non-directory ancestor as an absent file, because Windows reports
+  ENOENT where POSIX reports ENOTDIR. It now fails closed
   ([CHANGELOG.md](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/CHANGELOG.md)).
 - *Out of date release.* The npm release 1.6.3 predates most of these changes,
   and no corrected release has been published.
@@ -334,7 +345,19 @@ npm run bench    # macOS or Linux; rewrites bench/RESULTS.md, exits 1 if decisio
 
 ## How this evidence was produced
 
-The `bench/` harnesses, their result files and the README rewrites in the three
-repositories above were made in December 2026 with an AI coding agent. Those
-commits carry a `Co-Authored-By` trailer. Each result file records the commit,
-environment and command that produced it.
+Commits that end with a `Co-Authored-By: Claude` trailer were made by an AI
+coding agent working from my written instructions. In my repositories linked
+from this page and from the profile README, every commit on `main` dated
+December 2026 carries that trailer, including the commits that wrote this page
+and the profile README. In the three projects above, that work includes:
+
+- the `bench/` harnesses, their result files and the README rewrites;
+- the seeded fault matrix, the bootstrap-coverage experiment and the joint
+  scenario in weasley-agent-bench, and the replay-cost re-measurement in
+  weasley-trace-replay;
+- every fix listed under "Found and fixed in December 2026", and the CI changes.
+
+Apart from those fixes and a byte-order-mark cleanup in the fork, the library
+code that the benchmarks measure was last changed in October 2026. Its history
+is in each repository. Each result file records the commit, environment and
+command that produced it.

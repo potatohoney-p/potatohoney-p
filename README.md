@@ -1,9 +1,9 @@
 # Gwanyu Park
 
-I build offline evaluation tools for AI agent harnesses. They score, replay and
-compare recorded agent runs without calling a model. Each one ships its
-benchmark with a baseline, the sample size, the known limits and a one-command
-check.
+As personal open-source projects, I build offline evaluation tools for AI agent
+harnesses. They score, replay and compare recorded agent runs without calling a
+model. Each one ships its benchmark with a baseline, the sample size, the known
+limits and a one-command check.
 
 The question behind most of my original work is **feedback**: from recorded
 evidence alone, did a change make an agent better or worse? My work on
@@ -12,6 +12,11 @@ forks of other people's projects. They are listed below with their upstreams.
 
 Question, approach, baseline, results and limits for each project:
 [research portfolio](https://github.com/potatohoney-p/potatohoney-p/blob/main/docs/research-portfolio.md).
+Every December 2026 commit on the `main` branch of my repositories linked here
+was made with an AI coding agent working from my written instructions and
+carries a `Co-Authored-By` trailer. That work includes the benchmark
+harnesses, several experiments and fixes, and this README
+([how the evidence was produced](https://github.com/potatohoney-p/potatohoney-p/blob/main/docs/research-portfolio.md#how-this-evidence-was-produced)).
 
 ## Selected work
 
@@ -20,12 +25,12 @@ It scores saved agent runs against versioned task contracts and flags tasks
 that regressed between two runs. Python 3.11+, standard library only.
 
 - Result: **94.0% [87.5, 97.2]** agreement with the reward tau2-bench recorded, on 100 recorded
-  airline episodes. These are real model runs recorded by Sierra Research in June 2025, re-scored
-  here, not re-run. A "did the run finish?" check agreed in 57.0% [47.2, 66.3]. The contracts come
-  from tau2's own gold actions, so this measures how closely they reproduce tau2's check, not
-  independent accuracy.
+  airline episodes (brackets are 95% Wilson intervals). These are real model runs recorded by
+  Sierra Research in June 2025, re-scored here, not re-run. A "did the run finish?" check agreed
+  in 57.0% [47.2, 66.3]. The contracts come from tau2's own gold actions, so this measures how
+  closely they reproduce tau2's check, not independent accuracy.
   [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#2-scorer-agreement-on-recorded-tau2-bench-airline-trajectories)
-- Reproduce: `git clone https://github.com/potatohoney-p/weasley-agent-bench && cd weasley-agent-bench && python -m bench --check`
+- Reproduce (`python3` must be 3.11 or newer): `git clone https://github.com/potatohoney-p/weasley-agent-bench && cd weasley-agent-bench && python3 -m bench --check`
   recomputes every number in RESULTS.md in about a second.
 
 **[weasley-trace-replay](https://github.com/potatohoney-p/weasley-trace-replay)**, original work.
@@ -34,18 +39,19 @@ rebuilds what completed, failed or was left unfinished. It then reports exactly
 which recorded outcomes differ between two runs. Python 3.11+, standard library only.
 
 - Result: **0/48** false alarms on valid controls (copies, cross-actor reorderings, renamed runs),
-  with 360/360 injected faults detected, on 612 seeded synthetic trace pairs (`diff --allow-partial`).
-  A byte diff of the same files raised 36/48 false alarms.
+  on 612 seeded synthetic trace pairs (`diff --allow-partial`), where a byte diff of the same files
+  raised 36/48. It also rejected 156/156 invalid traces (byte diff: 0/156). It detected 360/360
+  injected faults, which is expected by construction: every fault changes a value the replay records.
   [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/bench/RESULTS.md#1-differential-detection-on-seeded-fault-injections)
-- Reproduce: `git clone https://github.com/potatohoney-p/weasley-trace-replay && cd weasley-trace-replay && python -m bench --check`
+- Reproduce (`python3` must be 3.11 or newer): `git clone https://github.com/potatohoney-p/weasley-trace-replay && cd weasley-trace-replay && python3 -m bench --check`
   recomputes the deterministic results in a few seconds.
 
 **[weasley-autoresearch](https://github.com/potatohoney-p/weasley-autoresearch)**, a fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch) (MIT).
 Upstream provides the optimization loop for the pi coding agent. I added
 evidence checks on every keep decision, Git outcome verification, and
 `weasley-benchmark`, a repeated-trial runner that reports no number for a
-failed series. At most 43.0% of non-lockfile lines are new or changed
-([differences from upstream](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)).
+failed series. TypeScript, Node.js 22.19+. At most 43.0% of non-lockfile lines
+are new or changed ([differences from upstream](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)).
 
 - Result: the extension refused all **3** keep attempts backed by broken evidence (failed checks,
   a timed-out trial, a duplicate metric). An unguarded keep-if-lower loop kept all 3. This is a
@@ -56,8 +62,10 @@ failed series. At most 43.0% of non-lockfile lines are new or changed
 
 ## Maintained forks and applications
 
-Most of the code in these repositories is upstream work. Each one credits its
-upstream at the top of its README and in NOTICE, and has a
+In six of these seven repositories most of the code is upstream work. In potaty
+about two-thirds of the current lines are new, built on MonoSketch's editor and
+drawing engine. Each one credits its upstream at the top of its README and in
+NOTICE, and has a
 `docs/DIFFERENCES_FROM_UPSTREAM.md` that lists what changed and how the share
 was measured.
 
@@ -69,7 +77,7 @@ was measured.
 | [weasley-podex](https://github.com/potatohoney-p/weasley-podex): multi-agent workspace with a dashboard | Fork of [lidge-ai/cli-jaw](https://github.com/lidge-ai/cli-jaw) (MIT) | Rename with legacy-name migration; 13 fix commits with regression tests | about 2.5% to 2.8% of text lines ([details](https://github.com/potatohoney-p/weasley-podex/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)) |
 | [weasley-frame](https://github.com/potatohoney-p/weasley-frame): research questions into sourced datasets | Fork of [tinyfish-io/bigset-oss](https://github.com/tinyfish-io/bigset-oss) (AGPL-3.0) | Cell-level captured evidence, an offline dataset-quality gate, run-lifecycle fixes with offline regression tests, an npm launcher | 28.88% of text lines ([details](https://github.com/potatohoney-p/weasley-frame/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)) |
 | [potato_wiki_box](https://github.com/potatohoney-p/potato_wiki_box): sources into a Markdown knowledge base | Based on [nashsu/llm_wiki](https://github.com/nashsu/llm_wiki) v0.4.24 (GPL-3.0), upstream history kept | Token-authenticated browser-clip queue, local API without the unauthenticated mode, ZIP backup and restore with a SHA-256 manifest, durability fixes | 8.6% to 9.8% of code ([details](https://github.com/potatohoney-p/potato_wiki_box/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)) |
-| [potaty](https://github.com/potatohoney-p/potaty): source-grounded ASCII diagrams | Based on [tuanchauict/MonoSketch](https://github.com/tuanchauict/MonoSketch) (Apache-2.0) | Added the backend and the Diagram IR, layout and renderer modules; the manual editor is mostly MonoSketch code | about 67-69% of non-blank lines ([details](https://github.com/potatohoney-p/potaty/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)) |
+| [potaty](https://github.com/potatohoney-p/potaty): source-grounded ASCII diagrams | Based on [tuanchauict/MonoSketch](https://github.com/tuanchauict/MonoSketch) (Apache-2.0) | Added the backend and the Diagram IR, layout and renderer modules, partly with AI coding agents; the ASCII renderer draws with MonoSketch's bitmap and board engine, and the manual editor is mostly MonoSketch code | about 67-69% of non-blank lines ([details](https://github.com/potatohoney-p/potaty/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)) |
 
 Each repository measured its share with its own method, so the figures are not
 directly comparable. Each linked page explains its method and its error.
