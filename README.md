@@ -10,7 +10,7 @@ forks of other people's projects, listed below with their upstreams.
 | --- | --- | --- | --- | --- |
 | [weasley-agent-bench](https://github.com/potatohoney-p/weasley-agent-bench) (original) | Do contracts over saved runs reproduce a benchmark's own verdicts? | Every episode ended normally, so a "did it finish?" check agreed with tau2-bench's reward on only 57/100. Contracts built from tau2's gold actions agreed on 94/100, and on 284/300 held-out episodes scored after the contract builder was fixed; high agreement is expected by construction ([results](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#5-held-out-check-scorer-agreement-on-trials-1-3-tau2-bench-airline)). A one-trial-per-task regression gate flagged 2-10 regressions between two trials of the same agent ([results](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#6-repeated-trials-two-recorded-agents-over-4-trials-per-task-tau2-bench-airline)). | 400 recorded tau2-bench airline episodes: 2 models, 50 tasks, 4 trials (real model runs, recorded by a third party) | `python3 -m bench --check` |
 | [weasley-trace-replay](https://github.com/potatohoney-p/weasley-trace-replay) (original) | Can two recorded multi-agent runs be compared without false alarms and without accepting impossible histories? | A byte diff raised 36/48 false alarms on valid controls. An unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms, 156/156 invalid traces rejected ([results](https://github.com/potatohoney-p/weasley-trace-replay/blob/main/bench/RESULTS.md#1-differential-detection-on-seeded-fault-injections)). | 612 seeded trace pairs (synthetic) | `python3 -m bench --check` |
-| [weasley-autoresearch](https://github.com/potatohoney-p/weasley-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch)) | Does an optimization loop refuse to keep changes backed by broken evidence? | An unguarded keep-if-lower loop kept all 3 changes backed by broken evidence. The guarded loop refused all 3 ([results](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/bench/RESULTS.md#what-this-shows-and-what-it-does-not)). | 9 scripted candidates (no model) | `npm install && npm run bench` |
+| [weasley-autoresearch](https://github.com/potatohoney-p/weasley-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch)) | Does an optimization loop refuse to keep changes backed by broken evidence? | An unguarded keep-if-lower loop kept all 3 changes backed by broken evidence. Upstream pi-autoresearch, run on the same candidates with the same scripted agent and benchmark, refused 1 of the 3. The fork refused all 3 ([results](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/bench/RESULTS.md#decisions-side-by-side-run-1)). | 9 scripted candidates (no model) | `npm install && npm run bench` |
 
 Run each command in a clone of its repository. The Python tools need `python3`
 3.11 or newer; autoresearch needs Node.js 22.19 or newer on macOS or Linux. No
@@ -83,11 +83,15 @@ failed series. TypeScript, Node.js 22.19+. At most 43.0% of non-lockfile lines
 are new or changed ([differences from upstream](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/docs/DIFFERENCES_FROM_UPSTREAM.md)).
 
 - Result: the extension refused all 3 keep attempts backed by broken evidence (failed checks,
-  a timed-out trial, a duplicate metric). An unguarded keep-if-lower loop kept all 3. This is a
-  scripted check of the loop mechanism with 9 candidates. No model was involved, so it is not an
-  optimization result. A benchmark-overfitting candidate was not caught.
-  [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/bench/RESULTS.md#what-this-shows-and-what-it-does-not)
-- Reproduce: `npm install && npm run bench` in a clone (macOS or Linux; 204.9 s in the recorded run).
+  a timed-out trial, a duplicate metric). Upstream pi-autoresearch at the import commit, run on
+  the same candidates with the same scripted agent and benchmark command, refused only the
+  failed-checks keep; the other 2 refusals come from the failed-benchmark gate I added. An
+  unguarded keep-if-lower loop kept all 3. This is a scripted check of the loop mechanism with 9
+  candidates. No model was involved, so it is not an optimization result. A
+  benchmark-overfitting candidate was not caught.
+  [bench/RESULTS.md](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/bench/RESULTS.md#decisions-side-by-side-run-1)
+- Reproduce: `npm install && npm run bench` in a clone (macOS or Linux; 350.1 s in the recorded
+  run; fetches the pinned upstream commit from GitHub).
 
 ## Maintained forks and applications
 

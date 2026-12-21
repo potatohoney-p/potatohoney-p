@@ -18,7 +18,7 @@ regenerates or re-checks it.
 | --- | --- | --- | --- | --- |
 | [weasley-agent-bench](#1-weasley-agent-bench) (original) | Do explicit contracts over saved runs reproduce a benchmark's own verdicts? Do paired per-task comparisons catch regressions that totals hide? | Recorded third-party tau2-bench trajectories; synthetic fault injection | All 100 episodes ended normally, so a "did it finish?" check agreed with the reward tau2-bench recorded in only 57.0% [47.2, 66.3]. The contracts agreed in 94.0% [87.5, 97.2], and in 94.7% [91.5, 96.7] on 300 held-out episodes; that is a fidelity check, not independent accuracy. Between two trials of the same agent, the single-trial gate flagged 2-10 regressions | Contracts are derived from the same gold actions as tau2's check; the held-out split holds out trajectories of the same 50 tasks, not new tasks; no model was run |
 | [weasley-trace-replay](#2-weasley-trace-replay) (original) | Can traces be compared so that scheduling noise, invalid histories and real drift give three different answers? | Synthetic seeded traces | A byte diff raised 36/48 false alarms on valid controls, and an unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms and 156/156 invalid traces rejected, with 360/360 faults detected (expected by construction) | No trace from a real agent runtime yet; replay cost grows faster than linearly |
-| [weasley-autoresearch](#3-weasley-autoresearch-a-fork-of-pi-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch), MIT) | Does a loop that keeps a change only on fresh, valid evidence refuse changes backed by broken evidence? | Scripted proposals on one machine (a check of the loop mechanism, not an optimization result) | An unguarded keep-if-lower loop kept all 3 candidates backed by broken evidence; the guarded loop refused all 3 | A benchmark-overfitting candidate was kept; upstream itself was not run as a baseline |
+| [weasley-autoresearch](#3-weasley-autoresearch-a-fork-of-pi-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch), MIT) | Does a loop that keeps a change only on fresh, valid evidence refuse changes backed by broken evidence? | Scripted proposals on one machine (a check of the loop mechanism, not an optimization result) | An unguarded keep-if-lower loop kept all 3 candidates backed by broken evidence. Upstream pi-autoresearch, run under the same conditions, refused 1 of the 3; the fork refused all 3 | A benchmark-overfitting candidate was kept; the scripted agent is credulous on purpose, so the comparison shows which keeps each extension lets through, not what a model would do |
 
 **Design choices and their costs.**
 
@@ -51,7 +51,8 @@ regenerates or re-checks it.
   wherever they appear. Timing numbers come from one shared macOS machine.
 
 **Check it in about ten minutes** (`python3` must be 3.11 or newer, and Node.js
-22.19 or newer; no API keys, no network after cloning and installing):
+22.19 or newer; no API keys. After cloning and installing, only the
+autoresearch bench uses the network, to fetch one pinned upstream commit):
 
 ```bash
 git clone https://github.com/potatohoney-p/weasley-agent-bench.git
@@ -59,7 +60,7 @@ git clone https://github.com/potatohoney-p/weasley-agent-bench.git
 git clone https://github.com/potatohoney-p/weasley-trace-replay.git
 (cd weasley-trace-replay && python3 -m bench --check)   # a few seconds
 git clone https://github.com/potatohoney-p/weasley-autoresearch.git
-(cd weasley-autoresearch && npm install && npm run bench)   # macOS or Linux; 204.9 s in the recorded run
+(cd weasley-autoresearch && npm install && npm run bench)   # macOS or Linux; 350.1 s in the recorded run
 ```
 
 The two `--check` commands recompute every deterministic number and compare it
@@ -296,28 +297,35 @@ of 9 candidate implementations of a prime-counting function after a baseline.
 Each run uses a fresh temporary Git repository
 ([bench/README.md](https://github.com/potatohoney-p/weasley-autoresearch/blob/main/bench/README.md)).
 
-**Baseline.** An unguarded naive loop sees the same candidates. It keeps a
-candidate whenever one run prints a lower number, and it ignores exit status,
-timeouts and duplicate metrics.
+**Baselines.** Three other loops see the same candidates. Upstream
+pi-autoresearch at `00062fb` runs with the same host, scripted agent, benchmark
+command, checks and budget, so only the extension code differs. An unguarded
+naive loop keeps a candidate whenever one run prints a lower number, and it
+ignores exit status, timeouts and duplicate metrics. A third loop is the naive
+loop with the correctness suite as a keep condition.
 
 **Results** (scripted, one machine, 3 runs with identical decisions; not a
 model-driven optimization result).
 
-| | Guarded loop (extension) | Naive loop |
-| --- | --- | --- |
-| Genuine improvements kept | 2/2 | 0/2 |
-| Harmful candidates kept (slower, wrong answers, hangs) | 0/3 | 2/3 |
-| Candidates kept on invalid evidence (bogus or missing metric) | 0/2 | 1/2 |
-| No-gain candidates kept (flat, benchmark overfitting) | 1/2 | 0/2 |
+| | This fork | Upstream 00062fb | Naive + checks | Naive |
+| --- | --- | --- | --- | --- |
+| Genuine improvements kept | 2/2 | 0/2 | 1/2 | 0/2 |
+| Harmful candidates kept (slower, wrong answers, hangs) | 0/3 | 1/3 | 0/3 | 2/3 |
+| Candidates kept on invalid evidence (bogus or missing metric) | 0/2 | 1/2 | 1/2 | 1/2 |
+| No-gain candidates kept (flat, benchmark overfitting) | 1/2 | 0/2 | 0/2 | 0/2 |
 
 The scripted agent tried to keep 6 candidates. `log_experiment` refused 3 of
 them: failed correctness checks, a timed-out trial and a duplicate primary
-metric. The naive loop kept exactly those 3. The correctness-checks gate comes
-from upstream. The failed-benchmark gate and `weasley-benchmark`, which
-produced the other two refusals, were added in this fork. In a separate
-comparison of a rename-only change, a single-run keep-if-lower rule kept it in
-5 of 10 pairs and the median-plus-margin rule in 0 of 10. The 5 of 10 is a
-sampled noise rate, not a deterministic result.
+metric. The naive loop kept exactly those 3. Upstream, given the same keep
+attempts, refused only the first and committed the other 2: it has a
+correctness-checks gate but no gate on a failed or timed-out benchmark. So the
+measured difference is the fork's failed-benchmark gate, with
+`weasley-benchmark` failing the series. Upstream's false keeps then set its best
+value so low that the scripted agent proposed neither genuine improvement.
+Correctness checks alone kept no harmful candidate but kept the bogus 0 ms
+metric. In a separate comparison of a rename-only change, a single-run
+keep-if-lower rule kept it in 2 of 10 pairs and the median-plus-margin rule in
+0 of 10. The 2 of 10 is a sampled noise rate, not a deterministic result.
 
 **Failures and limits.**
 
@@ -326,11 +334,12 @@ sampled noise rate, not a deterministic result.
   it gained nothing: its paired holdout ratio was 0.99.
 - *The keep margin belongs to the agent.* The regression and the flat candidate
   were turned away by the scripted agent's 20% margin, not by the extension.
-- *The naive loop depends on candidate order.* It missed both genuine
-  improvements because of its own earlier false keeps.
-- *The comparison is with an unguarded baseline only.* Neither upstream
-  pi-autoresearch nor a naive loop with correctness checks was run, so the bench
-  does not isolate what this fork adds over upstream.
+- *The naive loops and upstream depend on candidate order.* Each missed
+  genuine improvements because of its own earlier false keeps.
+- *The upstream comparison isolates the extension code only.* Upstream ran with
+  this fork's benchmark runner and newer pi host packages, under a scripted
+  agent that tries keeps a careful agent would not. The sequence reaches only two
+  of the fork's keep gates.
 - *Found and fixed in December 2026.* On Windows, compaction treated a source
   path with a non-directory ancestor as an absent file, because Windows reports
   ENOENT where POSIX reports ENOTDIR. It now fails closed
