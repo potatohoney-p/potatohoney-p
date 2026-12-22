@@ -111,9 +111,9 @@ Python and OS. Method: [docs/benchmarks.md](https://github.com/potatohoney-p/wea
 | --- | --- | --- | --- | --- |
 | Agreement with the reward tau2-bench recorded | Recorded third-party (gpt-4.1-2025-04-14 and o4-mini-2025-04-16, trial 0 of 50 airline tasks) | 100 episodes | completion only: 57.0% [47.2, 66.3]; write names: 82.0% [73.3, 88.3] | write contract: 94.0% [87.5, 97.2] |
 | Same agreement on held-out trials 1-3, scored after the contract builder was fixed | Same recordings, trials 1-3 | 300 episodes | completion only: 57.7% [52.0, 63.1]; write names: 87.0% [82.7, 90.3] | write contract: 94.7% [91.5, 96.7] |
-| Paired comparison of the two recorded agents, trial 0 | Same recordings | 50 tasks | gpt-4.1: 58.0% [44.2, 70.6] | o4-mini: 56.0% [42.3, 68.8]; 6 improvements, 7 regressions, exact McNemar p = 1.000 |
-| Paired comparison over all 4 trials | Same recordings, trials 0-3 | 50 tasks x 4 trials | gpt-4.1: 57.0% [50.1, 63.7] | o4-mini: 57.0% [50.1, 63.7]; more passes on 13 tasks, fewer on 15, tied on 22; exact per-task sign-flip p = 1.000 |
-| Regressions flagged by the single-trial gate | Same recordings | 4 trials per agent; 24 same-agent trial pairs | between the two agents: 6-9 per trial | between two trials of the same agent: 2-10 per pair, at least 1 in all 24 |
+| Paired comparison of the two recorded agents, trial 0 | Same recordings, write contract (tau2 reward: 5 improvements, 6 regressions) | 50 tasks | gpt-4.1: 58.0% [44.2, 70.6] | o4-mini: 56.0% [42.3, 68.8]; 6 improvements, 7 regressions, exact McNemar p = 1.000 |
+| Paired comparison over all 4 trials | Same recordings, trials 0-3, write contract (tau2 reward: 112 vs 118 of 200, sign-flip p = 0.631) | 50 tasks x 4 trials | gpt-4.1: 57.0% [50.1, 63.7] | o4-mini: 57.0% [50.1, 63.7]; more passes on 13 tasks, fewer on 15, tied on 22; exact per-task sign-flip p = 1.000 |
+| Regressions flagged by the single-trial gate | Same recordings, write contract (tau2 reward: 5-10 between agents, 2-9 same agent) | 4 trials per agent; 24 same-agent trial pairs | between the two agents: 6-9 per trial | between two trials of the same agent: 2-10 per pair, at least 1 in all 24 |
 | Seeded faults that fail scoring | Synthetic, seed 0 | 2,000 mutants | final-state checks only: 26.2% [24.3, 28.1] | full contract: 59.4% [57.2, 61.5] |
 
 Brackets are 95% Wilson intervals. On the fault matrix, the paired detections
@@ -141,8 +141,8 @@ actions instead of completion.
   ([bench/RESULTS.md, section 5](https://github.com/potatohoney-p/weasley-agent-bench/blob/main/bench/RESULTS.md#5-held-out-check-scorer-agreement-on-trials-1-3-tau2-bench-airline)).
 - *The paired result is a demonstration, not a ranking.* With one trial per task,
   pass counts of 29 and 28 cannot be separated (p = 1.000). Over all 4 trials they
-  still cannot (114 and 114 of 200, exact per-task sign-flip p = 1.000), and the
-  single-trial gate flags 2-10 regressions between two trials of the same agent,
+  still cannot (114 and 114 of 200 under the write contract, exact per-task sign-flip p = 1.000; 112 and 118 under tau2's reward, p = 0.631), and the
+  single-trial gate flags 2-10 regressions between two trials of the same agent (2-9 under tau2's reward),
   so its 7 trial-0 regressions are not evidence of a change on their own. Re-checked
   on trials 1-3 only, the candidate passed fewer of those 7 tasks than the baseline
   in 3, as many in 2 and more in 2
