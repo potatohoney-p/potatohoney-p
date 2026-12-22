@@ -3,7 +3,7 @@
 Gwanyu Park ([potatohoney-p](https://github.com/potatohoney-p)), December 2026.
 These are personal open-source projects. Nothing here has been peer reviewed.
 The December 2026 work described here, including this page, was done with an AI
-coding agent working from my written instructions, and earlier code was also built with AI coding agents
+coding agent working from my written instructions, and earlier code in the two original projects was also built with AI coding agents
 ([how this evidence was produced](#how-this-evidence-was-produced)).
 
 ## Executive summary
@@ -16,7 +16,7 @@ regenerates or re-checks it.
 
 | Project | Part of the question | Evidence | Key result against a simpler baseline | Main limit |
 | --- | --- | --- | --- | --- |
-| [weasley-agent-bench](#1-weasley-agent-bench) (original) | Do explicit contracts over saved runs reproduce a benchmark's own verdicts? Do paired per-task comparisons catch regressions that totals hide? | Recorded third-party tau2-bench trajectories; synthetic fault injection | All 100 episodes ended normally, so a "did it finish?" check agreed with the reward tau2-bench recorded in only 57.0% [47.2, 66.3]. The contracts agreed in 94.0% [87.5, 97.2], and in 94.7% [91.5, 96.7] on 300 held-out episodes; that is a fidelity check, not independent accuracy. Between two trials of the same agent, the single-trial gate flagged 2-10 regressions | Contracts are derived from the same gold actions as tau2's check; the held-out split holds out trajectories of the same 50 tasks, not new tasks; no model was run |
+| [weasley-agent-bench](#1-weasley-agent-bench) (original) | Do explicit contracts over saved runs reproduce a benchmark's own verdicts? Do paired per-task comparisons catch regressions that totals hide? | Recorded third-party tau2-bench trajectories; synthetic fault injection | All 100 episodes ended normally, so a "did it finish?" check agreed with the reward tau2-bench recorded in only 57.0% [47.2, 66.3]. The contracts agreed in 94.0% [87.5, 97.2], and in 94.7% [91.5, 96.7] on 300 held-out episodes; that is a fidelity check, not independent accuracy. Between two trials of the same agent, the single-trial gate flagged 2-10 regressions under the write contract (2-9 under tau2's reward) | Contracts are derived from the same gold actions as tau2's check; the held-out split holds out trajectories of the same 50 tasks, not new tasks; no model was run |
 | [weasley-trace-replay](#2-weasley-trace-replay) (original) | Can traces be compared so that scheduling noise, invalid histories and real drift give three different answers? | Synthetic seeded traces; recorded third-party tau2-bench tool calls | A byte diff raised 36/48 false alarms on valid controls, and an unordered event comparison called 48/156 invalid traces equivalent. trace-replay: 0/48 false alarms and 156/156 invalid traces rejected, with 360/360 faults detected (expected by construction) | No trace captured from a live agent runtime by this project; the recorded tau2-bench runs are single-agent with sequential calls; replay cost still grows faster than linearly |
 | [weasley-autoresearch](#3-weasley-autoresearch-a-fork-of-pi-autoresearch) (fork of [davebcn87/pi-autoresearch](https://github.com/davebcn87/pi-autoresearch), MIT) | Does a loop that keeps a change only on fresh, valid evidence refuse changes backed by broken evidence? | Scripted proposals on one machine (a check of the loop mechanism, not an optimization result) | An unguarded keep-if-lower loop kept all 3 candidates backed by broken evidence. Upstream pi-autoresearch, run under the same conditions, refused 1 of the 3; the fork refused all 3 | A benchmark-overfitting candidate was kept; the scripted agent is credulous on purpose, so the comparison shows which keeps each extension lets through, not what a model would do |
 
@@ -262,9 +262,9 @@ reward hid different write calls in 68 of 238 gpt-4.1 trial pairs
   recorded third-party tau2-bench data: 400 airline episodes reduced to tool
   calls (single agent, sequential calls, no tool outputs, calls aligned by
   position) and one historical episode. No trace from a live agent runtime has
-  been captured by this project. Prompt and dialogue text never enter a trace,
-  and tool arguments enter only as a digest in the recorded-calls tau2 profile;
-  other changes confined to them are invisible. Snapshots are not authenticated.
+  been captured by this project. Prompt and dialogue text never enter a trace, so changes confined
+  to them are invisible. Tool arguments enter only as a digest, in the recorded-calls tau2 profile;
+  the historical-episode profile omits them, so argument-only changes are invisible there. Snapshots are not authenticated.
 
 **Reproduce.**
 
@@ -409,5 +409,5 @@ and the profile README. In the three projects above, that work includes:
 Apart from those fixes, a byte-order-mark cleanup in the fork, and the
 step-finish change and recorded-call tau2 adapter in weasley-trace-replay, the
 library code that the benchmarks measure was last changed in October 2026. Its
-history is in each repository. That October code was also built with AI coding agents: the pull requests that started both original projects (PR #1 in each) came from `codex/` branches. Each result file records the commit, environment and
+history is in each repository. In both original projects, that October code was also built with AI coding agents: the pull requests that started them (PR #1 in each) came from `codex/` branches. Each result file records the commit, environment and
 command that produced it.

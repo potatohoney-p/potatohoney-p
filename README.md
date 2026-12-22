@@ -20,7 +20,7 @@ project are in the [research portfolio](https://github.com/potatohoney-p/potatoh
 Every December 2026 commit on the `main` branch of my repositories linked here
 was made with an AI coding agent working from my written instructions and
 carries a `Co-Authored-By` trailer. That work includes the benchmark
-harnesses, several experiments and fixes, and this README. Earlier code was also built with AI coding agents: the October 2026 pull requests that started both original projects (PR #1 in each) came from `codex/` branches
+harnesses, several experiments and fixes, and this README. Earlier code in both original projects was also built with AI coding agents: the October 2026 pull requests that started them (PR #1 in each) came from `codex/` branches
 ([how the evidence was produced](https://github.com/potatohoney-p/potatohoney-p/blob/main/docs/research-portfolio.md#how-this-evidence-was-produced)).
 
 ## Selected work
