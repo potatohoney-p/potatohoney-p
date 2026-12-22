@@ -3,7 +3,7 @@
 Gwanyu Park ([potatohoney-p](https://github.com/potatohoney-p)), December 2026.
 These are personal open-source projects. Nothing here has been peer reviewed.
 The December 2026 work described here, including this page, was done with an AI
-coding agent working from my written instructions
+coding agent working from my written instructions, and earlier code was also built with AI coding agents
 ([how this evidence was produced](#how-this-evidence-was-produced)).
 
 ## Executive summary
@@ -262,9 +262,9 @@ reward hid different write calls in 68 of 238 gpt-4.1 trial pairs
   recorded third-party tau2-bench data: 400 airline episodes reduced to tool
   calls (single agent, sequential calls, no tool outputs, calls aligned by
   position) and one historical episode. No trace from a live agent runtime has
-  been captured by this project. Prompt text,
-  tool arguments and raw outputs are not part of a trace, so changes confined to
-  them are invisible. Snapshots are not authenticated.
+  been captured by this project. Prompt and dialogue text never enter a trace,
+  and tool arguments enter only as a digest in the recorded-calls tau2 profile;
+  other changes confined to them are invisible. Snapshots are not authenticated.
 
 **Reproduce.**
 
@@ -409,5 +409,5 @@ and the profile README. In the three projects above, that work includes:
 Apart from those fixes, a byte-order-mark cleanup in the fork, and the
 step-finish change and recorded-call tau2 adapter in weasley-trace-replay, the
 library code that the benchmarks measure was last changed in October 2026. Its
-history is in each repository. Each result file records the commit, environment and
+history is in each repository. That October code was also built with AI coding agents: the pull requests that started both original projects (PR #1 in each) came from `codex/` branches. Each result file records the commit, environment and
 command that produced it.

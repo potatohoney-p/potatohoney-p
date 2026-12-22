@@ -1,7 +1,7 @@
 # Gwanyu Park
 
-As personal open-source projects, I build offline evaluation tools for AI agent
-harnesses. The question behind them is **feedback**: from recorded runs alone,
+I build offline evaluation tools for AI agent harnesses as personal open-source
+projects. The question behind them is **feedback**: from recorded runs alone,
 without calling a model, did a change make an agent better or worse? My work on
 **control** (delegating to subagents) and **continuity** (agent memory) is in
 forks of other people's projects, listed below with their upstreams.
@@ -20,7 +20,7 @@ project are in the [research portfolio](https://github.com/potatohoney-p/potatoh
 Every December 2026 commit on the `main` branch of my repositories linked here
 was made with an AI coding agent working from my written instructions and
 carries a `Co-Authored-By` trailer. That work includes the benchmark
-harnesses, several experiments and fixes, and this README
+harnesses, several experiments and fixes, and this README. Earlier code was also built with AI coding agents: the October 2026 pull requests that started both original projects (PR #1 in each) came from `codex/` branches
 ([how the evidence was produced](https://github.com/potatohoney-p/potatohoney-p/blob/main/docs/research-portfolio.md#how-this-evidence-was-produced)).
 
 ## Selected work
